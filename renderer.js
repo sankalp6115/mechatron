@@ -62,6 +62,10 @@ let singleBuffer   = null;     // the one decoded AudioBuffer
 // multi mode
 let multiBuffers   = {};       // filename → decoded AudioBuffer
 
+// Base path for audio fetches — resolved at init time.
+// In dev: relative './asset/audio'  |  In packaged app: absolute file:// path
+let audioBasePath  = './asset/audio';
+
 // ── Key code translation ─────────────────────────────────────────────────────
 //
 // Mechvibes defines use Linux/evdev scancodes. Verified from configs:
@@ -214,7 +218,7 @@ async function fetchBuffer(url) {
 }
 
 async function loadPack(packId) {
-    const base = `./asset/audio_16k/${packId}`;
+    const base = `${audioBasePath}/${packId}`;
 
     // Reset state
     singleBuffer  = null;
@@ -414,7 +418,7 @@ function setStatus(ok, needsPermission) {
     }
 }
 
-setTimeout(() => {
+setTimeout(() => {he
     if (!isGlobal) {
         if (statusDot)   statusDot.className    = 'dot ok';
         if (statusLabel) statusLabel.textContent = 'ready';
@@ -444,13 +448,28 @@ async function init() {
     // packsMap: id → pack object (includes audioFile resolved by main process)
     const packsMap = {};
 
+    // Resolve the correct audio base path for this environment.
+    // In dev: use relative path. In packaged app: use absolute file:// path
+    // so fetch() can reach files inside the .app bundle's Resources folder.
+    if (window.mechatron) {
+        try {
+            const absPath = await window.mechatron.getAudioBasePath();
+            if (absPath) {
+                // Convert OS path to a file:// URL that fetch() understands
+                audioBasePath = 'file://' + absPath.replace(/ /g, '%20');
+            }
+        } catch (e) {
+            console.warn('[mechatron] Could not resolve audio base path, using default');
+        }
+    }
+
     if (window.mechatron && switchSel) {
         const packs = await window.mechatron.getSoundPacks();
 
         if (packs.length === 0) {
             const opt = document.createElement('option');
             opt.value = '';
-            opt.textContent = 'No packs found in asset/audio_16k/';
+            opt.textContent = 'No packs found in asset/audio/';
             switchSel.appendChild(opt);
             if (packStatus) { packStatus.textContent = 'no packs found'; packStatus.className = 'pack-status missing'; }
         } else {

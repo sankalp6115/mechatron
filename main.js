@@ -11,6 +11,22 @@ try {
     console.warn('[mechatron] iohook-macos not available:', e.message);
 }
 
+// ── Path resolution ────────────────────────────────────────────────────────
+// In dev:   __dirname = project root → asset/audio is at __dirname/asset/audio
+// In build: __dirname = inside .app/Contents/Resources/app/
+//           extraResources copies asset/audio → .app/Contents/Resources/audio
+//           app.getPath('exe') points at the binary; process.resourcesPath is
+//           the Resources folder — the correct root for packaged assets.
+
+function getAudioDir() {
+    if (app.isPackaged) {
+        // Built app: extraResources puts audio/ directly in Resources/
+        return path.join(process.resourcesPath, 'audio');
+    }
+    // Dev: audio lives at project root under asset/audio
+    return path.join(__dirname, 'asset', 'audio');
+}
+
 function createWindow() {
     mainWindow = new BrowserWindow({
         width: 500,
@@ -25,16 +41,15 @@ function createWindow() {
             preload: path.join(__dirname, 'preload.js')
         }
     });
-    mainWindow.loadFile('index.html');
+
+    mainWindow.loadFile(path.join(__dirname, 'index.html'));
     mainWindow.webContents.on('did-finish-load', startGlobalHook);
 }
 
 // ── IPC: scan sound packs ──────────────────────────────────────────────────
-// Returns array of { id, name } objects — one per valid sound pack directory.
-// A valid pack has both config.json and sound.ogg (or .mp3/.wav).
 
 ipcMain.handle('get-sound-packs', () => {
-    const soundsDir = path.join(__dirname, 'asset', 'audio_16k');
+    const soundsDir = getAudioDir();
     const result    = [];
 
     console.log('[mechatron] Scanning:', soundsDir);
@@ -65,8 +80,6 @@ ipcMain.handle('get-sound-packs', () => {
             continue;
         }
 
-        // Check audio file — trust config.json sound field first,
-        // then scan for any audio file in the folder.
         const dirFiles  = fs.readdirSync(dir);
         const audioExts = ['.ogg', '.mp3', '.wav', '.flac'];
         const candidates = [
@@ -89,6 +102,15 @@ ipcMain.handle('get-sound-packs', () => {
     return result;
 });
 
+// ── IPC: resolve audio base URL for renderer fetch() calls ─────────────────
+// In dev the renderer fetches ./asset/audio/<pack>/<file> relative to index.html.
+// In a packaged app we need to tell the renderer the correct absolute path so
+// it can construct a file:// URL to fetch from.
+
+ipcMain.handle('get-audio-base-path', () => {
+    return getAudioDir();
+});
+
 // ── Global key hook ────────────────────────────────────────────────────────
 
 function startGlobalHook() {
@@ -97,31 +119,53 @@ function startGlobalHook() {
         return;
     }
 
-    // Check first — never call requestAccessibilityPermissions() if already granted.
-    // Calling request() when permission is already granted is what triggers the
-    // repeated system prompt on every launch.
-    const perms = iohook.checkAccessibilityPermissions();
+    // macOS sometimes returns hasPermissions=false on the very first check after
+    // launch even when the app IS in the Accessibility list and toggled on —
+    // the trust DB hasn't propagated to the new process yet.
+    // Strategy: retry up to 5 times over 2 seconds before concluding we
+    // genuinely don't have permission. Only call requestAccessibilityPermissions()
+    // (which opens System Settings) if we still don't have it after all retries.
 
-    if (perms.hasPermissions) {
-        // Already granted — attach immediately, no prompt
-        attachHook();
-        return;
+    let attempts = 0;
+    const MAX_ATTEMPTS = 5;
+    const RETRY_MS     = 400;
+
+    function tryAttach() {
+        attempts++;
+        const perms = iohook.checkAccessibilityPermissions();
+
+        if (perms.hasPermissions) {
+            // Got it — attach immediately
+            console.log('[mechatron] Accessibility granted (attempt ' + attempts + ')');
+            attachHook();
+            return;
+        }
+
+        if (attempts < MAX_ATTEMPTS) {
+            // Not yet — wait and retry (handles the macOS trust DB propagation delay)
+            setTimeout(tryAttach, RETRY_MS);
+            return;
+        }
+
+        // Exhausted retries — genuinely not granted yet.
+        // Show in-app notice but do NOT call requestAccessibilityPermissions() —
+        // that opens System Settings every single launch which is what caused the
+        // repeated prompt. Let the user grant it manually from the notice.
+        console.warn('[mechatron] Accessibility not granted after ' + MAX_ATTEMPTS + ' attempts');
+        mainWindow.webContents.send('hook-status', { ok: false, needsPermission: true });
+
+        // Keep polling silently in the background — if the user grants it while
+        // the app is open, it will activate without needing a restart.
+        const poll = setInterval(() => {
+            if (iohook.checkAccessibilityPermissions().hasPermissions) {
+                clearInterval(poll);
+                attachHook();
+                mainWindow.webContents.send('hook-status', { ok: true });
+            }
+        }, 2000);
     }
 
-    // Not yet granted — show our in-app notice, then open System Settings once.
-    // Do NOT call requestAccessibilityPermissions() on subsequent launches if
-    // the user previously denied; only call it the first time (perms === false).
-    mainWindow.webContents.send('hook-status', { ok: false, needsPermission: true });
-    iohook.requestAccessibilityPermissions(); // opens System Settings pane once
-
-    // Poll until granted (user may grant without restarting app)
-    const t = setInterval(() => {
-        if (iohook.checkAccessibilityPermissions().hasPermissions) {
-            clearInterval(t);
-            attachHook();
-            mainWindow.webContents.send('hook-status', { ok: true });
-        }
-    }, 2000);
+    tryAttach();
 }
 
 function attachHook() {

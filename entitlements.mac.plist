@@ -2,11 +2,20 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>com.apple.security.automation.apple-events</key>
+    <!-- Required for CGEventTap (system-wide keyboard capture) -->
+    <key>com.apple.security.temporary-exception.accessibility</key>
     <true/>
+
+    <!-- Required for native Node addons (iohook-macos .node file) -->
     <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
     <true/>
+
+    <!-- Required so iohook-macos .node can load without library validation -->
     <key>com.apple.security.cs.disable-library-validation</key>
+    <true/>
+
+    <!-- Allow JIT — needed by Electron's V8 engine -->
+    <key>com.apple.security.cs.allow-jit</key>
     <true/>
 </dict>
 </plist>

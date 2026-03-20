@@ -6,16 +6,16 @@
   "scripts": {
     "start": "electron .",
     "rebuild": "electron-rebuild -f -w iohook-macos",
-    "build": "npm run rebuild && electron-builder"
+    "build": "electron-builder"
   },
   "type": "commonjs",
   "dependencies": {
-    "iohook-macos": "^1.2.1"
+    "iohook-macos": "^0.1.9"
   },
   "devDependencies": {
-    "electron": "^41.0.3",
+    "electron": "^33.0.0",
     "electron-builder": "^26.8.1",
-    "electron-rebuild": "^2.0.3"
+    "electron-rebuild": "^3.2.9"
   },
   "build": {
     "appId": "com.mechatron.app",
@@ -25,8 +25,7 @@
       "category": "public.app-category.utilities",
       "entitlements": "entitlements.mac.plist",
       "entitlementsInherit": "entitlements.mac.plist",
-      "hardenedRuntime": false,
-      "icon": "build/icon.icns"
+      "hardenedRuntime": true
     },
     "files": [
       "main.js",
@@ -35,7 +34,14 @@
       "renderer.js",
       "style.css",
       "asset/**/*",
-      "build/*"
+      "node_modules/iohook-macos/**/*"
+    ],
+    "extraResources": [
+      {
+        "from": "asset/audio",
+        "to": "audio",
+        "filter": ["**/*"]
+      }
     ]
   }
 }
