@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <title>Mechatron</title>
+</head>
+<body>
+
+    <!-- ── Hero / Header ───────────────────────────────────────────── -->
+    <header>
+        <!-- macOS traffic lights sit in the top-left inset area -->
+        <div class="hero">
+            <div class="hero-left">
+                <div class="logo-mark">
+                    <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
+                        <!-- keycap shape -->
+                        <rect x="2" y="5" width="24" height="18" rx="4" fill="var(--accent)" opacity="0.15"/>
+                        <rect x="2" y="5" width="24" height="18" rx="4" stroke="var(--accent)" stroke-width="1.5"/>
+                        <!-- letter K -->
+                        <text x="9" y="18" font-family="JetBrains Mono, monospace" font-size="10" font-weight="500" fill="var(--accent)">K</text>
+                        <!-- stem + arrow -->
+                        <line x1="14" y1="23" x2="14" y2="27" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+                        <line x1="11" y1="27" x2="17" y2="27" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div class="hero-text">
+                    <span class="hero-name">Mechatron</span>
+                    <span class="hero-sub">mechanical keyboard sounds</span>
+                </div>
+            </div>
+
+            <div class="hero-right">
+                <div class="status-pill" id="statusPill">
+                    <span class="dot" id="statusDot"></span>
+                    <span id="statusLabel">starting</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ── Permission notice (hidden until needed) ─────────────────── -->
+    <div class="notice" id="notice" hidden>
+        <svg width="13" height="13" viewBox="0 0 13 13" fill="none" style="flex-shrink:0;margin-top:1px">
+            <circle cx="6.5" cy="6.5" r="6" stroke="#c98a1a" stroke-width="1"/>
+            <rect x="6" y="3" width="1" height="4.5" rx=".5" fill="#c98a1a"/>
+            <rect x="6" y="8.5" width="1" height="1" rx=".5" fill="#c98a1a"/>
+        </svg>
+        <span>Grant <strong>Accessibility</strong> access in System Settings → Privacy &amp; Security → Accessibility</span>
+        <button id="noticeDismiss" aria-label="Dismiss">✕</button>
+    </div>
+
+    <!-- ── Main ────────────────────────────────────────────────────── -->
+    <main>
+
+        <!-- Controls row -->
+        <div class="controls">
+            <div class="control-field">
+                <label for="switchSel">Sound pack</label>
+                <div class="sel-wrap">
+                    <select id="switchSel"></select>
+                    <svg class="sel-chevron" width="10" height="6" viewBox="0 0 10 6"><path d="M1 1l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                </div>
+            </div>
+
+            <div class="control-field vol-field">
+                <label for="volRange">Vol <span id="volNum">75</span>%</label>
+                <input type="range" id="volRange" min="0" max="100" value="75">
+            </div>
+
+            <div class="pack-badge" id="packStatus">loading…</div>
+        </div>
+
+        <!-- Test textarea -->
+        <div class="editor-shell">
+            <div class="editor-bar">
+                <span class="bar-dot r"></span>
+                <span class="bar-dot y"></span>
+                <span class="bar-dot g"></span>
+                <span class="bar-title">test pad</span>
+                <span id="packType" class="bar-type"></span>
+            </div>
+            <textarea
+                id="editor"
+                spellcheck="false"
+                autocomplete="off"
+                autocorrect="off"
+                autocapitalize="off"
+                placeholder="type anywhere to hear sounds…"
+            ></textarea>
+        </div>
+
+        <!-- Live stats footer -->
+        <div class="stat-bar">
+            <div class="last-key-wrap">
+                <span class="last-key-label">KEY</span>
+                <span id="lastKey" class="last-key">—</span>
+            </div>
+            <div class="stat-divider"></div>
+            <span id="keystrokeStat" class="stat">0 strokes</span>
+            <div class="stat-spacer"></div>
+            <span id="modeStat" class="mode-badge">window only</span>
+        </div>
+
+    </main>
+
+    <script src="renderer.js"></script>
+</body>
+</html>

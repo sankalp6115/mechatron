@@ -1,0 +1,6 @@
+node_modules
+dist
+scraper.py
+.DS_Store
+.vscode
+pipeline.py

@@ -1,0 +1,41 @@
+{
+  "name": "mechatron",
+  "version": "1.0.0",
+  "description": "System-wide mechanical keyboard sound simulator",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "rebuild": "electron-rebuild -f -w iohook-macos",
+    "build": "npm run rebuild && electron-builder"
+  },
+  "type": "commonjs",
+  "dependencies": {
+    "iohook-macos": "^1.2.1"
+  },
+  "devDependencies": {
+    "electron": "^41.0.3",
+    "electron-builder": "^26.8.1",
+    "electron-rebuild": "^2.0.3"
+  },
+  "build": {
+    "appId": "com.mechatron.app",
+    "productName": "Mechatron",
+    "mac": {
+      "target": "dmg",
+      "category": "public.app-category.utilities",
+      "entitlements": "entitlements.mac.plist",
+      "entitlementsInherit": "entitlements.mac.plist",
+      "hardenedRuntime": false,
+      "icon": "build/icon.icns"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "index.html",
+      "renderer.js",
+      "style.css",
+      "asset/**/*",
+      "build/*"
+    ]
+  }
+}
